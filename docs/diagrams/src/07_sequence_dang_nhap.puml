@@ -1,0 +1,68 @@
+@startuml 07_sequence_dang_nhap
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 10
+skinparam sequence {
+  ArrowColor #2F6B4F
+  ArrowFontColor #2F3E36
+  ArrowFontSize 10
+  LifeLineBorderColor #9BBFAD
+  ParticipantBorderColor #2F6B4F
+  ParticipantBackgroundColor #E3F1E8
+  ParticipantFontColor #14532D
+  ActorBorderColor #2F6B4F
+  ActorBackgroundColor #EAF5EE
+  GroupBorderColor #A9C9B8
+  GroupBackgroundColor #F7FBF9
+  DividerBackgroundColor #E3F1E8
+  DividerBorderColor #2F6B4F
+  NoteBackgroundColor #FFF8E8
+  NoteBorderColor #C98A1B
+}
+
+title SƠ ĐỒ TUẦN TỰ - ĐĂNG NHẬP & PHÂN QUYỀN
+
+actor "Người dùng" as U
+boundary "LoginFrame" as Login
+control "AuthBus" as Auth
+boundary "MainFrame" as Main
+entity "NhanVienDAO" as DAO
+database "CSDL" as DB
+
+U -> Login : Nhập tên đăng nhập, mật khẩu\n(nhấn Enter hoặc "Đăng nhập")
+activate Login
+Login -> Login : Xóa thông báo lỗi cũ, kiểm tra rỗng
+Login -> Auth : dangNhap(tenDangNhap, matKhau)
+activate Auth
+
+Auth -> DAO : findByTenDangNhap(tenDangNhap)
+activate DAO
+DAO -> DB : SELECT * FROM NhanVien WHERE TenDangNhap = ?
+DB --> DAO : ResultSet (0 hoặc 1 dòng)
+DAO --> Auth : NhanVien hoặc null
+deactivate DAO
+
+alt Không tìm thấy hoặc sai mật khẩu
+  Auth --> Login : ném BusinessException("Tên đăng nhập hoặc mật khẩu không đúng")
+  Login --> U : Hiển thị lỗi ngay trên form
+else Tài khoản bị khóa (TrangThai = false)
+  Auth --> Login : ném BusinessException("Tài khoản đã bị khóa")
+  Login --> U : Hiển thị lỗi
+else Hợp lệ
+  Auth -> Auth : PasswordUtil.verify(matKhau, nv.matKhau)\nso khớp SHA-256
+  Auth --> Login : NhanVien (kèm vaiTro: Quản lý / Nhân viên)
+  Login -> Main : new MainFrame(nhanVien) và hiển thị
+  activate Main
+  Main -> Main : Dựng sidebar/menu theo vai trò\n(Quản lý: đầy đủ; Nhân viên: ẩn chức năng quản trị)
+  Main --> U : Giao diện tổng quan
+  Login -> Login : dispose()
+else Lỗi kết nối CSDL
+  Auth --> Login : ném DataAccessException
+  Login --> U : Hiển thị hộp thoại lỗi + nút "Cấu hình kết nối"
+end
+deactivate Auth
+deactivate Main
+deactivate Login
+@enduml

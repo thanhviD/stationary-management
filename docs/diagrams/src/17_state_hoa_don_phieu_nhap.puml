@@ -1,0 +1,50 @@
+@startuml 17_state_hoa_don_phieu_nhap
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 16
+skinparam state {
+  BackgroundColor #F4FAF6
+  BorderColor #2F6B4F
+  FontColor #14532D
+  FontSize 11
+  StartColor #2F6B4F
+  EndColor #2F6B4F
+  ArrowColor #2F6B4F
+  ArrowFontColor #2F3E36
+  ArrowFontSize 10
+}
+skinparam note {
+  BackgroundColor #FFF8E8
+  BorderColor #C98A1B
+}
+
+title SƠ ĐỒ TRẠNG THÁI - HÓA ĐƠN & PHIẾU NHẬP
+
+state "Hóa đơn bán hàng (HoaDon)" as HD {
+  [*] --> HoanThanh : Lập hóa đơn\n/ trừ tồn kho, cộng điểm KH
+  HoanThanh --> DaHuy : Hủy hóa đơn [Quản lý]\n/ hoàn tồn kho, trừ điểm KH
+  HoanThanh : Hoàn thành\n(tồn kho đã trừ, điểm đã cộng)
+  HoanThanh : Không sửa/xóa trực tiếp
+  DaHuy : Đã hủy\n(tồn kho đã hoàn)
+  DaHuy --> [*]
+}
+
+state "Phiếu nhập hàng (PhieuNhap)" as PN {
+  [*] --> DaNhap : Lập phiếu nhập\n/ cộng tồn kho, cập nhật giá nhập
+  DaNhap --> DaHuyPN : Hủy phiếu nhập [Quản lý]\n/ trừ kho nếu đủ hàng
+  DaNhap : Đã nhập\n(tồn kho đã cộng)
+  DaHuyPN : Đã hủy\n(tồn kho đã trừ lại)
+  DaHuyPN --> [*]
+}
+
+note bottom of HD
+  Hủy hóa đơn là thao tác duy nhất làm thay đổi trạng thái;
+  điều kiện: TrangThai = 'Hoàn thành', người thực hiện là Quản lý.
+end note
+note bottom of PN
+  Hủy phiếu nhập chỉ thành công khi tồn kho hiện tại
+  của từng mặt hàng >= số lượng đã nhập (hàng chưa bị bán hết).
+end note
+@enduml

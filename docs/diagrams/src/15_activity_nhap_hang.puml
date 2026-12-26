@@ -1,0 +1,69 @@
+@startuml 15_activity_nhap_hang
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 14
+skinparam defaultTextAlignment center
+skinparam activity {
+  BackgroundColor #F4FAF6
+  BorderColor #2F6B4F
+  BorderThickness 1
+  FontColor #173D2A
+  FontSize 11
+  DiamondBackgroundColor #FFF8E8
+  DiamondBorderColor #C98A1B
+  DiamondFontColor #6B4A09
+  StartColor #2F6B4F
+  EndColor #2F6B4F
+  ArrowColor #2F6B4F
+  ArrowFontColor #2F3E36
+  ArrowFontSize 10
+}
+skinparam partition {
+  BackgroundColor #FBFDFC
+  BorderColor #B9D5C5
+  FontColor #1E4D37
+}
+
+title SƠ ĐỒ HOẠT ĐỘNG - LẬP PHIẾU NHẬP HÀNG
+
+start
+:Nhân viên mở Nhập hàng, nhấn "Lập phiếu nhập";
+:Chọn nhà cung cấp đang hợp tác, nhập ghi chú;
+repeat
+  :Chọn sản phẩm, nhập số lượng & đơn giá nhập;
+  if (Số lượng > 0 và đơn giá >= 0?) then (Hợp lệ)
+    :Thêm dòng hàng vào phiếu,\ntính Thành tiền = SL × Đơn giá nhập;
+  else (Không hợp lệ)
+    :Thông báo lỗi nhập liệu;
+  endif
+repeat while (Thêm hàng khác?) is (Có) not (Không)
+
+:Nhấn "Lưu phiếu nhập";
+:PhieuNhapBus kiểm tra: NCC hợp lệ, ít nhất 1 dòng,\ncác sản phẩm tồn tại, tính tổng tiền;
+
+if (Hợp lệ?) then (Có)
+  :Mở transaction;
+  :INSERT PhieuNhap (trạng thái Đã nhập);
+  :INSERT ChiTietPhieuNhap;
+  :Với từng dòng: UPDATE SanPham\nSoLuongTon += SL, GiaNhap = DonGiaNhap;
+  if (Ghi thành công?) then (Có)
+    :COMMIT;
+    :Đóng form, làm mới danh sách phiếu nhập;
+    :Thông báo lưu thành công;
+    if (In phiếu nhập?) then (Có)
+      :ReportBus tạo ReportDocument phiếu nhập;\nxem trước / in / xuất PDF;
+    else (Không)
+    endif
+    stop
+  else (Lỗi)
+    :ROLLBACK;
+    :Hiển thị lỗi, giữ nguyên form nhập hàng;
+    stop
+  endif
+else (Không)
+  :Hiển thị thông báo lỗi;\ngiữ nguyên dữ liệu trên form;
+  stop
+endif
+@enduml

@@ -1,0 +1,53 @@
+@startuml 19_deployment
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 12
+skinparam node {
+  BackgroundColor #F7FBF9
+  BorderColor #2F6B7F
+  FontColor #14532D
+  FontStyle bold
+}
+skinparam artifact {
+  BackgroundColor #FFFFFF
+  BorderColor #6FA58A
+  FontColor #1F2D26
+}
+skinparam database {
+  BackgroundColor #EEF4FB
+  BorderColor #4A6FA5
+  FontColor #1E3A5F
+}
+skinparam ArrowColor #2F6B4F
+skinparam ArrowFontColor #2F3E36
+skinparam ArrowFontSize 10
+
+title SƠ ĐỒ TRIỂN KHAI - VPP MART
+
+node "Máy trạm người dùng\n(Windows 10/11, JDK 17+)" as Client {
+  artifact "VPP Mart\nQuanLyBanVanPhongPham.jar\n(Java Swing)" as App
+  component "Thư viện:\nFlatLaf · JFreeChart · Apache POI\nOpenPDF · LGoodDatePicker · mssql-jdbc" as Lib
+  folder "config/database.properties" as Cfg
+  database "H2 Demo\n./data/vppmart.mv.db" as H2
+}
+
+node "Máy chủ cơ sở dữ liệu" as Server {
+  database "SQL Server\nQuanLyBanVanPhongPham\n(9 bảng, khóa ngoại, CHECK)" as SQL
+}
+
+node "Thiết bị / tệp đầu ra" as Ext {
+  artifact "Máy in\nPrinterJob / Microsoft Print to PDF" as Printer
+  artifact "Tệp Excel (.xlsx)\nApache POI" as Excel
+  artifact "Tệp PDF\nOpenPDF + font NotoSans" as Pdf
+}
+
+App --> Lib : sử dụng
+App --> Cfg : đọc cấu hình
+App --> SQL : JDBC :1433\n(auth SQL hoặc Windows)
+App ..> H2 : JDBC (chế độ demo\nkhông cần SQL Server)
+App ..> Printer : in hóa đơn / báo cáo
+App ..> Excel : nhập / xuất dữ liệu
+App ..> Pdf : xuất báo cáo PDF
+@enduml

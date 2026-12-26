@@ -1,0 +1,224 @@
+@startuml 04_class_diagram_domain
+hide circle
+hide empty members
+set separator none
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam linetype ortho
+skinparam roundCorner 8
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #2F6B4F
+  HeaderBackgroundColor #E3F1E8
+  FontColor #14532D
+  FontSize 12
+  FontStyle bold
+  AttributeFontColor #1F2D26
+  AttributeFontSize 11
+  AttributeIconSize 0
+}
+skinparam enum {
+  BackgroundColor #FFF9EC
+  BorderColor #C98A1B
+  HeaderBackgroundColor #FDF0D5
+  FontColor #7A4B05
+}
+skinparam ArrowColor #4E8A6C
+skinparam ArrowFontColor #2F4A3B
+skinparam ArrowFontSize 10
+
+title SƠ ĐỒ LỚP - MÔ HÌNH MIỀN (DOMAIN MODEL)
+
+package "com.vppmart.model" {
+
+  class LoaiSanPham {
+    - maLoai : int
+    - tenLoai : String
+    - moTa : String
+    - trangThai : boolean
+    - soLuongSanPham : int {derived}
+    + isDangSuDung() : boolean
+  }
+
+  class NhaCungCap {
+    - maNCC : int
+    - tenNCC : String
+    - nguoiLienHe : String
+    - dienThoai : String
+    - email : String
+    - diaChi : String
+    - trangThai : boolean
+    + isHoatDong() : boolean
+  }
+
+  class SanPham {
+    - maSP : int
+    - tenSP : String
+    - maLoai : int
+    - maNCC : Integer
+    - donViTinh : String
+    - giaNhap : BigDecimal
+    - giaBan : BigDecimal
+    - soLuongTon : int
+    - mucToiThieu : int
+    - viTriKho : String
+    - hinhAnh : String
+    - moTa : String
+    - trangThai : boolean
+    - tenLoai : String {derived}
+    - tenNhaCungCap : String {derived}
+    + isSapHet() : boolean
+    + isHetHang() : boolean
+    + isNgungKinhDoanh() : boolean
+    + getGiaTriTon() : BigDecimal
+  }
+
+  class KhachHang {
+    - maKH : int
+    - tenKH : String
+    - dienThoai : String
+    - email : String
+    - diaChi : String
+    - loaiKH : LoaiKhachHang
+    - diemTichLuy : int
+    - ngayTao : LocalDateTime
+    - trangThai : boolean
+    + isBanBuon() : boolean
+  }
+
+  class NhanVien {
+    - maNV : int
+    - tenNV : String
+    - gioiTinh : String
+    - ngaySinh : LocalDate
+    - dienThoai : String
+    - email : String
+    - diaChi : String
+    - chucVu : String
+    - tenDangNhap : String
+    - matKhau : String
+    - vaiTro : VaiTro
+    - ngayVaoLam : LocalDate
+    - trangThai : boolean
+    + isQuanLy() : boolean
+    + isHoatDong() : boolean
+  }
+
+  class HoaDon {
+    - maHD : int
+    - maNV : int
+    - maKH : Integer
+    - ngayLap : LocalDateTime
+    - tongTien : BigDecimal
+    - giamGia : BigDecimal
+    - thanhTien : BigDecimal
+    - phuongThucTT : PhuongThucThanhToan
+    - trangThai : TrangThaiHoaDon
+    - ghiChu : String
+    - tenKhachHang : String {derived}
+    - tenNhanVien : String {derived}
+    + isDaHuy() : boolean
+    + getMaHienThi() : String
+  }
+
+  class ChiTietHoaDon {
+    - maHD : int
+    - maSP : int
+    - soLuong : int
+    - donGia : BigDecimal
+    - thanhTien : BigDecimal
+    - tenSanPham : String {derived}
+    - donViTinh : String {derived}
+    + tinhThanhTien() : BigDecimal
+  }
+
+  class PhieuNhap {
+    - maPN : int
+    - maNCC : int
+    - maNV : int
+    - ngayNhap : LocalDateTime
+    - tongTien : BigDecimal
+    - trangThai : TrangThaiPhieuNhap
+    - ghiChu : String
+    - tenNhaCungCap : String {derived}
+    - tenNhanVien : String {derived}
+    + isDaHuy() : boolean
+    + getMaHienThi() : String
+  }
+
+  class ChiTietPhieuNhap {
+    - maPN : int
+    - maSP : int
+    - soLuong : int
+    - donGiaNhap : BigDecimal
+    - thanhTien : BigDecimal
+    - tenSanPham : String {derived}
+    - donViTinh : String {derived}
+    + tinhThanhTien() : BigDecimal
+  }
+
+  enum VaiTro {
+    QUAN_LY
+    NHAN_VIEN
+    - nhan : String
+    + getNhan() : String
+  }
+
+  enum LoaiKhachHang {
+    BAN_LE
+    BAN_BUON
+    - nhan : String
+    + getNhan() : String
+  }
+
+  enum TrangThaiHoaDon {
+    HOAN_THANH
+    DA_HUY
+    - nhan : String
+    + getNhan() : String
+  }
+
+  enum PhuongThucThanhToan {
+    TIEN_MAT
+    CHUYEN_KHOAN
+    THE
+    - nhan : String
+    + getNhan() : String
+  }
+
+  enum TrangThaiPhieuNhap {
+    DA_NHAP
+    DA_HUY
+    - nhan : String
+    + getNhan() : String
+  }
+}
+
+' ---------- Quan hệ kết tập / kết hợp ----------
+LoaiSanPham "1" -- "0..*" SanPham : phân loại >
+NhaCungCap "0..1" -- "0..*" SanPham : cung cấp >
+SanPham "1" -- "0..*" ChiTietHoaDon : được bán trong >
+SanPham "1" -- "0..*" ChiTietPhieuNhap : được nhập trong >
+HoaDon "1" *-- "1..*" ChiTietHoaDon : gồm >
+PhieuNhap "1" *-- "1..*" ChiTietPhieuNhap : gồm >
+NhanVien "1" -- "0..*" HoaDon : lập >
+NhanVien "1" -- "0..*" PhieuNhap : lập >
+KhachHang "0..1" -- "0..*" HoaDon : mua >
+NhaCungCap "1" -- "0..*" PhieuNhap : giao >
+
+' ---------- Quan hệ sử dụng enum ----------
+NhanVien ..> VaiTro
+KhachHang ..> LoaiKhachHang
+HoaDon ..> TrangThaiHoaDon
+HoaDon ..> PhuongThucThanhToan
+PhieuNhap ..> TrangThaiPhieuNhap
+
+note bottom of ChiTietHoaDon
+  Các thuộc tính {derived} (tenSanPham, tenKhachHang, ...)
+  do DAO nạp từ câu lệnh JOIN, không lưu trong CSDL.
+  Getter/setter được lược bỏ để sơ đồ gọn.
+end note
+@enduml

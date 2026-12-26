@@ -1,0 +1,69 @@
+@startuml 09_sequence_huy_hoa_don
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 10
+skinparam sequence {
+  ArrowColor #2F6B4F
+  ArrowFontColor #2F3E36
+  ArrowFontSize 10
+  LifeLineBorderColor #9BBFAD
+  ParticipantBorderColor #2F6B4F
+  ParticipantBackgroundColor #E3F1E8
+  ParticipantFontColor #14532D
+  ActorBorderColor #2F6B4F
+  ActorBackgroundColor #EAF5EE
+  GroupBorderColor #A9C9B8
+  GroupBackgroundColor #F7FBF9
+  DividerBackgroundColor #E3F1E8
+  DividerBorderColor #2F6B4F
+  NoteBackgroundColor #FFF8E8
+  NoteBorderColor #C98A1B
+}
+
+title SƠ ĐỒ TUẦN TỰ - HỦY HÓA ĐƠN (HOÀN KHO, TRỪ ĐIỂM)
+
+actor "Quản lý" as QL
+boundary "HoaDonPanel" as Panel
+control "HoaDonBus" as Bus
+control "HoaDonDAO" as DAO
+database "CSDL" as DB
+
+QL -> Panel : Chọn hóa đơn "Hoàn thành", nhấn "Hủy hóa đơn"
+Panel -> Panel : ConfirmDialog("Hủy hóa đơn sẽ hoàn tồn kho...")
+QL -> Panel : Đồng ý
+Panel -> Bus : huyHoaDon(maHD, nguoiDung)
+activate Bus
+Bus -> Bus : Kiểm tra nguoiDung.vaiTro == QUAN_LY
+alt Không phải Quản lý
+  Bus --> Panel : ném BusinessException("Chỉ Quản lý được hủy hóa đơn")
+  Panel --> QL : Thông báo lỗi
+else Là Quản lý
+  Bus -> DAO : cancel(maHD)
+  activate DAO
+  DAO -> DB : setAutoCommit(false)
+  DAO -> DB : UPDATE HoaDon SET TrangThai = 'Đã hủy'\nWHERE MaHD = ? AND TrangThai = 'Hoàn thành'
+  alt 0 dòng bị ảnh hưởng
+    DAO -> DB : ROLLBACK
+    DAO --> Bus : false
+    Bus --> Panel : ném BusinessException("Hóa đơn không ở trạng thái Hoàn thành")
+  else 1 dòng bị ảnh hưởng
+    DAO -> DB : SELECT MaSP, SoLuong FROM ChiTietHoaDon WHERE MaHD = ?
+    DB --> DAO : danh sách chi tiết
+    loop Mỗi dòng chi tiết
+      DAO -> DB : UPDATE SanPham SET SoLuongTon = SoLuongTon + ?\nWHERE MaSP = ?
+    end
+    opt Hóa đơn có khách hàng
+      DAO -> DB : UPDATE KhachHang SET DiemTichLuy =\nCASE WHEN DiemTichLuy >= ? THEN DiemTichLuy - ? ELSE 0 END
+    end
+    DAO -> DB : COMMIT
+    DAO --> Bus : true
+    deactivate DAO
+    Bus --> Panel : hoàn tất
+    Panel -> Panel : Tải lại danh sách + chi tiết hóa đơn
+    Panel --> QL : Toast "Đã hủy hóa đơn HD000012"
+  end
+end
+deactivate Bus
+@enduml

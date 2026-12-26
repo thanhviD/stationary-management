@@ -1,0 +1,151 @@
+@startuml 03_database_schema
+hide circle
+hide empty members
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam linetype ortho
+skinparam roundCorner 8
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #2F6B4F
+  HeaderBackgroundColor #E3F1E8
+  FontColor #14532D
+  FontSize 12
+  FontStyle bold
+  AttributeFontColor #1F2D26
+  AttributeFontSize 11
+}
+skinparam ArrowColor #4E8A6C
+skinparam ArrowFontColor #3B5B4B
+skinparam ArrowFontSize 10
+
+title MÔ HÌNH CSDL QUAN HỆ - QUẢN LÝ BÁN VĂN PHÒNG PHẨM (SQL Server)
+
+class "LoaiSanPham" as LSP {
+  **MaLoai** : INT <<PK>> <<IDENTITY>>
+  --
+  TenLoai : NVARCHAR(100) <<NOT NULL, UNIQUE>>
+  MoTa : NVARCHAR(255)
+  TrangThai : BIT <<NOT NULL, DEFAULT 1>>
+}
+
+class "NhaCungCap" as NCC {
+  **MaNCC** : INT <<PK>> <<IDENTITY>>
+  --
+  TenNCC : NVARCHAR(150) <<NOT NULL>>
+  NguoiLienHe : NVARCHAR(100)
+  DienThoai : VARCHAR(20)
+  Email : VARCHAR(100)
+  DiaChi : NVARCHAR(255)
+  TrangThai : BIT <<NOT NULL, DEFAULT 1>>
+}
+
+class "SanPham" as SP {
+  **MaSP** : INT <<PK>> <<IDENTITY>>
+  --
+  TenSP : NVARCHAR(150) <<NOT NULL>>
+  MaLoai : INT <<FK, NOT NULL>>
+  MaNCC : INT <<FK, NULL>>
+  DonViTinh : NVARCHAR(30) <<NOT NULL>>
+  GiaNhap : DECIMAL(18,2) <<NOT NULL, >= 0>>
+  GiaBan : DECIMAL(18,2) <<NOT NULL, >= 0>>
+  SoLuongTon : INT <<NOT NULL, >= 0>>
+  MucToiThieu : INT <<NOT NULL, >= 0>>
+  ViTriKho : NVARCHAR(50)
+  HinhAnh : NVARCHAR(255)
+  MoTa : NVARCHAR(500)
+  TrangThai : BIT <<NOT NULL, DEFAULT 1>>
+}
+
+class "KhachHang" as KH {
+  **MaKH** : INT <<PK>> <<IDENTITY>>
+  --
+  TenKH : NVARCHAR(150) <<NOT NULL>>
+  DienThoai : VARCHAR(20)
+  Email : VARCHAR(100)
+  DiaChi : NVARCHAR(255)
+  LoaiKH : NVARCHAR(20) <<NOT NULL, CHECK>>
+  DiemTichLuy : INT <<NOT NULL, >= 0>>
+  NgayTao : DATETIME <<NOT NULL>>
+  TrangThai : BIT <<NOT NULL, DEFAULT 1>>
+}
+
+class "NhanVien" as NV {
+  **MaNV** : INT <<PK>> <<IDENTITY>>
+  --
+  TenNV : NVARCHAR(100) <<NOT NULL>>
+  GioiTinh : NVARCHAR(10)
+  NgaySinh : DATE
+  DienThoai : VARCHAR(20)
+  Email : VARCHAR(100)
+  DiaChi : NVARCHAR(255)
+  ChucVu : NVARCHAR(50)
+  TenDangNhap : VARCHAR(50) <<NOT NULL, UNIQUE>>
+  MatKhau : VARCHAR(64) <<NOT NULL, SHA-256>>
+  VaiTro : NVARCHAR(20) <<NOT NULL, CHECK>>
+  NgayVaoLam : DATE
+  TrangThai : BIT <<NOT NULL, DEFAULT 1>>
+}
+
+class "HoaDon" as HD {
+  **MaHD** : INT <<PK>> <<IDENTITY>>
+  --
+  MaNV : INT <<FK, NOT NULL>>
+  MaKH : INT <<FK, NULL>>
+  NgayLap : DATETIME <<NOT NULL>>
+  TongTien : DECIMAL(18,2) <<NOT NULL, >= 0>>
+  GiamGia : DECIMAL(5,2) <<NOT NULL, 0..100>>
+  ThanhTien : DECIMAL(18,2) <<NOT NULL, >= 0>>
+  PhuongThucTT : NVARCHAR(20) <<NOT NULL, CHECK>>
+  TrangThai : NVARCHAR(20) <<NOT NULL, CHECK>>
+  GhiChu : NVARCHAR(255)
+}
+
+class "ChiTietHoaDon" as CTHD {
+  **MaHD** : INT <<PK, FK>>
+  **MaSP** : INT <<PK, FK>>
+  --
+  SoLuong : INT <<NOT NULL, > 0>>
+  DonGia : DECIMAL(18,2) <<NOT NULL, >= 0>>
+  ThanhTien : DECIMAL(18,2) <<NOT NULL, >= 0>>
+}
+
+class "PhieuNhap" as PN {
+  **MaPN** : INT <<PK>> <<IDENTITY>>
+  --
+  MaNCC : INT <<FK, NOT NULL>>
+  MaNV : INT <<FK, NOT NULL>>
+  NgayNhap : DATETIME <<NOT NULL>>
+  TongTien : DECIMAL(18,2) <<NOT NULL, >= 0>>
+  TrangThai : NVARCHAR(20) <<NOT NULL, CHECK>>
+  GhiChu : NVARCHAR(255)
+}
+
+class "ChiTietPhieuNhap" as CTPN {
+  **MaPN** : INT <<PK, FK>>
+  **MaSP** : INT <<PK, FK>>
+  --
+  SoLuong : INT <<NOT NULL, > 0>>
+  DonGiaNhap : DECIMAL(18,2) <<NOT NULL, >= 0>>
+  ThanhTien : DECIMAL(18,2) <<NOT NULL, >= 0>>
+}
+
+LSP "1" ||--o{ "0..*" SP : phân loại
+NCC "0..1" ||--o{ "0..*" SP : cung cấp
+NCC "1" ||--o{ "0..*" PN : giao hàng
+NV "1" ||--o{ "0..*" PN : lập phiếu
+PN "1" ||--|{ "1..*" CTPN : gồm
+SP "1" ||--o{ "0..*" CTPN : được nhập
+NV "1" ||--o{ "0..*" HD : lập hóa đơn
+KH "0..1" ||--o{ "0..*" HD : mua hàng
+HD "1" ||--|{ "1..*" CTHD : gồm
+SP "1" ||--o{ "0..*" CTHD : được bán
+
+note bottom of CTHD
+  Khóa chính phức hợp (MaHD, MaSP)
+  Khóa ngoại ON DELETE: chặn xóa (NO ACTION)
+end note
+@enduml

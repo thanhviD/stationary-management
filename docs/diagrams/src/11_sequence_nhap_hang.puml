@@ -1,0 +1,92 @@
+@startuml 11_sequence_nhap_hang
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 10
+skinparam sequence {
+  ArrowColor #2F6B4F
+  ArrowFontColor #2F3E36
+  ArrowFontSize 10
+  LifeLineBorderColor #9BBFAD
+  ParticipantBorderColor #2F6B4F
+  ParticipantBackgroundColor #E3F1E8
+  ParticipantFontColor #14532D
+  ActorBorderColor #2F6B4F
+  ActorBackgroundColor #EAF5EE
+  GroupBorderColor #A9C9B8
+  GroupBackgroundColor #F7FBF9
+  DividerBackgroundColor #E3F1E8
+  DividerBorderColor #2F6B4F
+  NoteBackgroundColor #FFF8E8
+  NoteBorderColor #C98A1B
+}
+
+title SƠ ĐỒ TUẦN TỰ - LẬP PHIẾU NHẬP HÀNG
+
+actor "Nhân viên" as NV
+boundary "NhapHangPanel" as Panel
+boundary "PhieuNhapFormDialog" as Form
+control "SanPhamDAO" as SPDAO
+control "PhieuNhapBus" as Bus
+control "PhieuNhapDAO" as PNDAO
+database "CSDL" as DB
+control "ReportBus" as Report
+boundary "ReportPreviewDialog" as Preview
+
+NV -> Panel : Nhấn "Lập phiếu nhập"
+Panel -> Form : Mở form nhập hàng\n(NCC đang hợp tác, danh mục sản phẩm)
+Form --> NV : Hiển thị form
+
+loop Thêm hàng hóa vào phiếu
+  NV -> Form : Chọn sản phẩm, nhập Số lượng, Đơn giá nhập
+  Form -> Form : Thành tiền = Số lượng × Đơn giá nhập\nCộng dồn tổng tiền phiếu
+end
+
+NV -> Form : Nhấn "Lưu phiếu nhập"
+Form -> Bus : lapPhieuNhap(nv, ncc, dsChiTiet, ghiChu)
+activate Bus
+Bus -> Bus : Kiểm tra NCC, ít nhất 1 dòng hàng,\nSố lượng > 0, Đơn giá nhập >= 0
+
+loop Mỗi dòng hàng
+  Bus -> SPDAO : findById(maSP)
+  activate SPDAO
+  SPDAO -> DB : SELECT * FROM SanPham WHERE MaSP = ?
+  DB --> SPDAO : SanPham
+  SPDAO --> Bus : SanPham
+  deactivate SPDAO
+  Bus -> Bus : Kiểm tra sản phẩm tồn tại, tính Thành tiền
+end
+
+Bus -> PNDAO : insertWithDetails(phieuNhap, dsChiTiet)
+activate PNDAO
+PNDAO -> DB : setAutoCommit(false)
+PNDAO -> DB : INSERT INTO PhieuNhap (...) VALUES (...)
+PNDAO -> DB : INSERT INTO ChiTietPhieuNhap (MaPN, MaSP, SoLuong, DonGiaNhap, ThanhTien)
+
+loop Mỗi dòng hàng
+  PNDAO -> DB : UPDATE SanPham\nSET SoLuongTon = SoLuongTon + ?, GiaNhap = ?\nWHERE MaSP = ?
+end
+
+alt Ghi thành công
+  PNDAO -> DB : COMMIT
+  PNDAO --> Bus : maPN
+else Có lỗi
+  PNDAO -> DB : ROLLBACK
+  PNDAO --> Bus : ném DataAccessException
+end
+deactivate PNDAO
+Bus --> Form : PhieuNhap (đã có MaPN)
+deactivate Bus
+
+Form -> Form : Đóng form
+Form --> Panel : Làm mới danh sách phiếu nhập
+Panel --> NV : Thông báo "Đã lưu phiếu nhập PN000008"
+
+opt In phiếu nhập
+  NV -> Panel : Chọn "In phiếu nhập"
+  Panel -> Report : buildPhieuNhap(maPN)
+  Report --> Panel : ReportDocument
+  Panel -> Preview : Xem trước / In / Xuất PDF
+end
+@enduml

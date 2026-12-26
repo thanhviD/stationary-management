@@ -1,0 +1,74 @@
+@startuml 14_activity_lap_hoa_don
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 14
+skinparam defaultTextAlignment center
+skinparam activity {
+  BackgroundColor #F4FAF6
+  BorderColor #2F6B4F
+  BorderThickness 1
+  FontColor #173D2A
+  FontSize 11
+  DiamondBackgroundColor #FFF8E8
+  DiamondBorderColor #C98A1B
+  DiamondFontColor #6B4A09
+  StartColor #2F6B4F
+  EndColor #2F6B4F
+  ArrowColor #2F6B4F
+  ArrowFontColor #2F3E36
+  ArrowFontSize 10
+}
+skinparam partition {
+  BackgroundColor #FBFDFC
+  BorderColor #B9D5C5
+  FontColor #1E4D37
+}
+
+title SƠ ĐỒ HOẠT ĐỘNG - LẬP HÓA ĐƠN BÁN HÀNG
+
+start
+:Người bán mở phân hệ Bán hàng (POS);
+repeat
+  :Tìm/chọn sản phẩm trên lưới thẻ sản phẩm;
+  if (Sản phẩm còn hàng & SL trong giỏ < tồn?) then (Có)
+    :Thêm sản phẩm vào giỏ hàng\n(tăng số lượng nếu đã có);
+  else (Không)
+    :Thông báo "Hết hàng" / "Vượt tồn kho";
+  endif
+repeat while (Thêm sản phẩm khác?) is (Có) not (Không)
+
+:Chọn khách hàng (hoặc Khách lẻ),\nnhập giảm giá %, chọn phương thức thanh toán;
+:HoaDonBus kiểm tra dữ liệu:\ngiỏ không rỗng, sản phẩm đang bán, tồn kho đủ,\ngiảm giá 0..100, tính lại đơn giá & thành tiền;
+
+if (Dữ liệu hợp lệ?) then (Có)
+  :Mở transaction;
+  :INSERT HoaDon (trạng thái Hoàn thành);
+  :INSERT ChiTietHoaDon cho từng dòng;
+  :UPDATE SanPham trừ tồn kho\n(điều kiện SoLuongTon >= SoLuong);
+  if (Cộng điểm tích lũy cho khách?) then (Có khách hàng)
+    :UPDATE KhachHang cộng điểm\nfloor(ThanhTien / 10.000);
+  else (Khách lẻ)
+  endif
+  if (Ghi CSDL thành công?) then (Có)
+    :COMMIT;
+    :Xóa giỏ hàng, tải lại sản phẩm & tồn kho;
+    :Hiển thị thông báo tạo hóa đơn thành công;
+    if (In hóa đơn?) then (Có)
+      :ReportBus tạo ReportDocument hóa đơn;
+      :Mở ReportPreviewDialog;
+      :In (PrinterJob) hoặc Xuất PDF;
+    else (Không)
+    endif
+    stop
+  else (Lỗi)
+    :ROLLBACK;
+    :Hiển thị lỗi, giữ nguyên giỏ hàng;
+    stop
+  endif
+else (Không)
+  :Hiển thị thông báo lỗi, giữ nguyên giỏ hàng;
+  stop
+endif
+@enduml

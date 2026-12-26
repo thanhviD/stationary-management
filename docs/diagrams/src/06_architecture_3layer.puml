@@ -1,0 +1,118 @@
+@startuml 06_architecture_3layer
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam roundCorner 12
+skinparam componentStyle rectangle
+skinparam ArrowColor #2F6B4F
+skinparam ArrowFontColor #2F3E36
+skinparam ArrowFontSize 11
+
+title SƠ ĐỒ KIẾN TRÚC 3 LỚP - VPP MART
+
+package "PRESENTATION LAYER\n(com.vppmart.ui)" as UI #EBF6EF {
+  component "LoginFrame" as Login
+  component "MainFrame\n(sidebar, menu, header, timer)" as Main
+  component "DashboardPanel" as Dash
+  component "BanHangPanel\n(POS)" as POS
+  component "HoaDonPanel" as HD
+  component "NhapHangPanel" as PN
+  component "SanPhamPanel" as SP
+  component "Danh mục khác\n(Loại SP, NCC, KH, NV)" as DM
+  component "ThongKePanel\n(JFreeChart, JTabbedPane)" as TK
+  component "BaoCaoPanel +\nReportPreviewDialog" as BC
+  component "Dialog & Component\n(AdvancedSearch, Form, Toast, DatePicker)" as DLG
+}
+
+package "BUSINESS LOGIC LAYER\n(com.vppmart.bus)" as BUS #FFF8E8 {
+  component "AuthBus\n(đăng nhập, đổi mật khẩu)" as AuthBus
+  component "SanPhamBus / LoaiSanPhamBus /\nNhaCungCapBus / KhachHangBus /\nNhanVienBus" as DMBus
+  component "HoaDonBus\n(kiểm tra kho, tính tiền,\nghi hóa đơn + cộng điểm)" as HoaDonBus
+  component "PhieuNhapBus\n(ghi phiếu nhập, cộng kho,\ncập nhật giá nhập)" as PhieuNhapBus
+  component "ThongKeBus\n(5 nghiệp vụ thống kê)" as ThongKeBus
+  component "ReportBus\n(tổng hợp dữ liệu in ấn)" as ReportBus
+}
+
+package "DATA ACCESS LAYER\n(com.vppmart.dao)" as DAO #EEF4FB {
+  component "DBConnection\n(config, JDBC)" as DBConn
+  component "SanPhamDAO / LoaiSanPhamDAO /\nNhaCungCapDAO / KhachHangDAO /\nNhanVienDAO" as DMDAO
+  component "HoaDonDAO\n(transaction: HoaDon + ChiTiet\n+ trừ kho + cộng điểm)" as HoaDonDAO
+  component "PhieuNhapDAO\n(transaction: PhieuNhap + ChiTiet\n+ cộng kho + giá nhập)" as PhieuNhapDAO
+  component "ThongKeDAO\n(SQL GROUP BY, báo cáo)" as ThongKeDAO
+  component "SearchQueryBuilder\n(SQL tham số hóa AND/OR)" as SQB
+}
+
+package "SHARED" as SHARED #F5F7F6 {
+  component "model\n(Entity, Enum, DTO,\nSearchCondition)" as MODEL
+  component "report\n(ReportDocument, ReportLayout,\nReportRenderer, ReportPrintable,\nReportPdfExporter)" as REPORT
+  component "util\n(ExcelHelper, PasswordUtil,\nValidateUtil, MoneyUtil)" as UTIL
+}
+
+database "SQL SERVER\nQuanLyBanVanPhongPham" as SQL
+database "H2 EMBEDDED\n(chế độ Demo không cần cài đặt)" as H2
+cloud "MÁY IN / FILE PDF" as PRINTER
+
+Login --> AuthBus
+Main --> Dash
+Main --> POS
+Main --> HD
+Main --> PN
+Main --> SP
+Main --> DM
+Main --> TK
+Main --> BC
+DLG ..> DMBus
+BC ..> ReportBus
+
+Dash --> ThongKeBus
+POS --> HoaDonBus
+POS --> DMBus
+HD --> HoaDonBus
+PN --> PhieuNhapBus
+SP --> DMBus
+DM --> DMBus
+TK --> ThongKeBus
+TK --> ReportBus
+TK ..> REPORT
+BC ..> REPORT
+
+AuthBus --> DMDAO
+DMBus --> DMDAO
+DMBus ..> UTIL
+HoaDonBus --> HoaDonDAO
+HoaDonBus --> DMDAO
+PhieuNhapBus --> PhieuNhapDAO
+PhieuNhapBus --> DMDAO
+ThongKeBus --> ThongKeDAO
+ReportBus --> ThongKeBus
+ReportBus --> HoaDonBus
+ReportBus --> PhieuNhapBus
+ReportBus ..> REPORT
+
+DMDAO --> DBConn
+HoaDonDAO --> DBConn
+PhieuNhapDAO --> DBConn
+ThongKeDAO --> DBConn
+DMDAO ..> SQB
+HoaDonDAO ..> SQB
+PhieuNhapDAO ..> SQB
+
+HoaDonBus ..> MODEL
+PhieuNhapBus ..> MODEL
+ThongKeBus ..> MODEL
+DMBus ..> MODEL
+HoaDonDAO ..> MODEL
+DMDAO ..> MODEL
+REPORT --> PRINTER
+
+DBConn --> SQL : JDBC :1433
+DBConn --> H2 : JDBC file
+
+note bottom of UI
+  Quy tắc phụ thuộc (được kiểm chứng bằng ArchUnit test):
+  UI chỉ gọi BUS + model/report/util, KHÔNG import com.vppmart.dao.
+  BUS chỉ gọi DAO + model/util, KHÔNG gọi ngược UI.
+  DAO chỉ làm việc với model + JDBC, KHÔNG chứa nghiệp vụ.
+end note
+@enduml

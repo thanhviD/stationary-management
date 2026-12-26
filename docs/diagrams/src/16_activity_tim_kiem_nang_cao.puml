@@ -1,0 +1,55 @@
+@startuml 16_activity_tim_kiem_nang_cao
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 14
+skinparam defaultTextAlignment center
+skinparam activity {
+  BackgroundColor #F4FAF6
+  BorderColor #2F6B4F
+  BorderThickness 1
+  FontColor #173D2A
+  FontSize 11
+  DiamondBackgroundColor #FFF8E8
+  DiamondBorderColor #C98A1B
+  DiamondFontColor #6B4A09
+  StartColor #2F6B4F
+  EndColor #2F6B4F
+  ArrowColor #2F6B4F
+  ArrowFontColor #2F3E36
+  ArrowFontSize 10
+}
+
+title SƠ ĐỒ HOẠT ĐỘNG - TÌM KIẾM NÂNG CAO (AND / OR)
+
+start
+:Người dùng nhấn "Tìm kiếm nâng cao"\ntại Sản phẩm / Hóa đơn / Khách hàng / Nhân viên / NCC;
+:Mở AdvancedSearchDialog với danh sách trường cho phép;
+if (Đã có điều kiện đang áp dụng?) then (Có)
+  :Nạp lại các điều kiện hiện tại để chỉnh sửa;
+else (Không)
+  :Bắt đầu với 1 dòng điều kiện trống;
+endif
+
+repeat
+  :Chọn Trường, Toán tử, Giá trị\n(Toán tử "Trong khoảng" cần Giá trị 2);
+  :Chọn logic kết hợp với điều kiện trước: VÀ / HOẶC\n(Điều kiện đầu tiên không cần logic);
+  if (Thêm điều kiện khác?) then (Có)
+  else (Không)
+  endif
+repeat while (Thêm điều kiện khác?) is (Có) not (Không)
+
+:Người dùng nhấn "Áp dụng";
+:SanPhamBus / HoaDonBus ... kiểm tra từng điều kiện\n(giá trị số, ngày, lựa chọn hợp lệ);
+if (Hợp lệ?) then (Có)
+  :SearchQueryBuilder sinh mệnh đề WHERE có tham số:\n((ĐK1 AND ĐK2) OR ĐK3);
+  :DAO thực thi PreparedStatement với whitelist cột cố định;
+  :Trả về danh sách + hiển thị chip "Đang lọc nâng cao";
+  :Hiển thị kết quả trên bảng;
+  stop
+else (Không)
+  :Hiển thị lỗi cạnh điều kiện sai,\nchưa gọi CSDL;
+  stop
+endif
+@enduml

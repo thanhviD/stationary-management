@@ -1,0 +1,112 @@
+%%{init: {'theme': 'base', 'themeVariables': {'background': '#ffffff', 'primaryColor': '#eaf5ee', 'primaryTextColor': '#173d2a', 'primaryBorderColor': '#2f6b4f', 'lineColor': '#4e8a6c', 'textColor': '#173d2a', 'mainBkg': '#f6fbf8', 'entityBkg': '#f6fbf8', 'entityBorder': '#2f6b4f', 'attributeBackgroundColorOdd': '#ffffff', 'attributeBackgroundColorEven': '#f2f8f4'}}}%%
+erDiagram
+    LoaiSanPham ||--o{ SanPham : "phân loại"
+    NhaCungCap |o--o{ SanPham : "cung cấp"
+    NhaCungCap ||--o{ PhieuNhap : "giao hàng"
+    NhanVien ||--o{ PhieuNhap : "lập phiếu"
+    PhieuNhap ||--|{ ChiTietPhieuNhap : "gồm"
+    SanPham ||--o{ ChiTietPhieuNhap : "được nhập"
+    NhanVien ||--o{ HoaDon : "bán hàng"
+    KhachHang |o--o{ HoaDon : "mua hàng"
+    HoaDon ||--|{ ChiTietHoaDon : "gồm"
+    SanPham ||--o{ ChiTietHoaDon : "được bán"
+
+    LoaiSanPham {
+        int MaLoai PK "IDENTITY - khóa chính"
+        nvarchar TenLoai UK "NOT NULL, UNIQUE (100)"
+        nvarchar MoTa "Mô tả (255)"
+        bit TrangThai "1: đang dùng, 0: ngừng"
+    }
+
+    NhaCungCap {
+        int MaNCC PK "IDENTITY - khóa chính"
+        nvarchar TenNCC "NOT NULL (150)"
+        nvarchar NguoiLienHe "Người liên hệ (100)"
+        varchar DienThoai "Điện thoại (20)"
+        varchar Email "Email (100)"
+        nvarchar DiaChi "Địa chỉ (255)"
+        bit TrangThai "1: hợp tác, 0: ngừng"
+    }
+
+    SanPham {
+        int MaSP PK "IDENTITY - khóa chính"
+        nvarchar TenSP "NOT NULL (150)"
+        int MaLoai FK "NOT NULL - loại sản phẩm"
+        int MaNCC FK "NULL - nhà cung cấp"
+        nvarchar DonViTinh "NOT NULL (30)"
+        decimal GiaNhap "NOT NULL, >= 0 (18,2)"
+        decimal GiaBan "NOT NULL, >= 0 (18,2)"
+        int SoLuongTon "NOT NULL, >= 0, mặc định 0"
+        int MucToiThieu "NOT NULL, >= 0, mặc định 5"
+        nvarchar ViTriKho "Vị trí kệ/kho (50)"
+        nvarchar HinhAnh "Đường dẫn ảnh (255)"
+        nvarchar MoTa "Mô tả (500)"
+        bit TrangThai "1: đang bán, 0: ngừng bán"
+    }
+
+    KhachHang {
+        int MaKH PK "IDENTITY - khóa chính"
+        nvarchar TenKH "NOT NULL (150)"
+        varchar DienThoai "Điện thoại (20)"
+        varchar Email "Email (100)"
+        nvarchar DiaChi "Địa chỉ (255)"
+        nvarchar LoaiKH "Bán lẻ / Bán buôn"
+        int DiemTichLuy "NOT NULL, >= 0, mặc định 0"
+        datetime NgayTao "Mặc định GETDATE()"
+        bit TrangThai "1: hoạt động, 0: khóa"
+    }
+
+    NhanVien {
+        int MaNV PK "IDENTITY - khóa chính"
+        nvarchar TenNV "NOT NULL (100)"
+        nvarchar GioiTinh "Nam / Nữ / Khác"
+        date NgaySinh "Ngày sinh"
+        varchar DienThoai "Điện thoại (20)"
+        varchar Email "Email (100)"
+        nvarchar DiaChi "Địa chỉ (255)"
+        nvarchar ChucVu "Chức vụ (50)"
+        varchar TenDangNhap UK "NOT NULL, UNIQUE (50)"
+        varchar MatKhau "SHA-256 hex (64)"
+        nvarchar VaiTro "Quản lý / Nhân viên"
+        date NgayVaoLam "Ngày vào làm"
+        bit TrangThai "0: khóa tài khoản"
+    }
+
+    HoaDon {
+        int MaHD PK "IDENTITY - khóa chính"
+        int MaNV FK "NOT NULL - nhân viên lập"
+        int MaKH FK "NULL - khách lẻ"
+        datetime NgayLap "NOT NULL, mặc định GETDATE()"
+        decimal TongTien "Tổng tiền hàng (18,2)"
+        decimal GiamGia "Giảm giá % (5,2), 0..100"
+        decimal ThanhTien "Khách phải trả (18,2)"
+        nvarchar PhuongThucTT "Tiền mặt / Chuyển khoản / Thẻ"
+        nvarchar TrangThai "Hoàn thành / Đã hủy"
+        nvarchar GhiChu "Ghi chú (255)"
+    }
+
+    ChiTietHoaDon {
+        int MaHD PK, FK "Thuộc hóa đơn"
+        int MaSP PK, FK "Sản phẩm được bán"
+        int SoLuong "NOT NULL, > 0"
+        decimal DonGia "Đơn giá bán tại thời điểm bán"
+        decimal ThanhTien "SoLuong x DonGia"
+    }
+
+    PhieuNhap {
+        int MaPN PK "IDENTITY - khóa chính"
+        int MaNCC FK "NOT NULL - nhà cung cấp"
+        int MaNV FK "NOT NULL - nhân viên lập"
+        datetime NgayNhap "NOT NULL, mặc định GETDATE()"
+        decimal TongTien "Tổng tiền nhập (18,2)"
+        nvarchar TrangThai "Đã nhập / Đã hủy"
+        nvarchar GhiChu "Ghi chú (255)"
+    }
+
+    ChiTietPhieuNhap {
+        int MaPN PK, FK "Thuộc phiếu nhập"
+        int MaSP PK, FK "Sản phẩm được nhập"
+        int SoLuong "NOT NULL, > 0"
+        decimal DonGiaNhap "Đơn giá nhập (18,2)"
+        decimal ThanhTien "SoLuong x DonGiaNhap"
+    }

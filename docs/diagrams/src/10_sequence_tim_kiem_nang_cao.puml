@@ -1,0 +1,76 @@
+@startuml 10_sequence_tim_kiem_nang_cao
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 10
+skinparam sequence {
+  ArrowColor #2F6B4F
+  ArrowFontColor #2F3E36
+  ArrowFontSize 10
+  LifeLineBorderColor #9BBFAD
+  ParticipantBorderColor #2F6B4F
+  ParticipantBackgroundColor #E3F1E8
+  ParticipantFontColor #14532D
+  ActorBorderColor #2F6B4F
+  ActorBackgroundColor #EAF5EE
+  GroupBorderColor #A9C9B8
+  GroupBackgroundColor #F7FBF9
+  DividerBackgroundColor #E3F1E8
+  DividerBorderColor #2F6B4F
+  NoteBackgroundColor #FFF8E8
+  NoteBorderColor #C98A1B
+}
+
+title SƠ ĐỒ TUẦN TỰ - TÌM KIẾM NÂNG CAO (AND / OR)
+
+actor "Người dùng" as U
+boundary "SanPhamPanel" as Panel
+boundary "AdvancedSearchDialog" as Dlg
+control "SanPhamBus" as Bus
+control "SanPhamDAO" as DAO
+control "SearchQueryBuilder" as Builder
+database "CSDL" as DB
+
+U -> Panel : Nhấn "Tìm kiếm nâng cao"
+Panel -> Dlg : new AdvancedSearchDialog(fieldDefs)\n(kèm điều kiện đang áp dụng nếu có)
+Dlg --> U : Hiển thị danh sách điều kiện
+
+loop Thêm điều kiện (có thể thêm nhiều dòng)
+  U -> Dlg : Chọn Trường, Toán tử, Giá trị,\nLogic (VÀ / HOẶC), có thể thêm giá trị thứ 2
+end
+
+U -> Dlg : Nhấn "Áp dụng"
+Dlg -> Bus : timKiemNangCao(dsDieuKien)
+activate Bus
+Bus -> Bus : Kiểm tra dsDieuKien không rỗng,\ngiá trị số/ngày hợp lệ theo FieldType
+alt Dữ liệu không hợp lệ
+  Bus --> Dlg : ném BusinessException("Giá trị không hợp lệ...")
+  Dlg --> U : Hiển thị lỗi cạnh điều kiện
+else Hợp lệ
+  Bus -> DAO : searchAdvanced(dsDieuKien)
+  activate DAO
+  DAO -> Builder : buildWhere(whitelist, dsDieuKien)
+  activate Builder
+  Builder -> Builder : Kiểm tra field có trong whitelist\nSinh chuỗi: ((ĐK1 AND ĐK2) OR ĐK3)\nGắn tham số ? cho từng giá trị
+  Builder --> DAO : SqlFragment(whereSql, params)
+  deactivate Builder
+  DAO -> DB : SELECT sp.*, l.TenLoai, n.TenNCC\nFROM SanPham sp JOIN LoaiSanPham l ...\nLEFT JOIN NhaCungCap n ...\nWHERE <whereSql> ORDER BY sp.TenSP
+  activate DB
+  DB --> DAO : ResultSet
+  deactivate DB
+  DAO --> Bus : List<SanPham>
+  deactivate DAO
+  Bus --> Dlg : List<SanPham>
+  Dlg --> Panel : dsKetQua + dsDieuKien
+  Panel -> Panel : Đổ dữ liệu vào bảng,\nhiển thị chip "Đang lọc nâng cao (n điều kiện)"
+  Panel --> U : Danh sách sản phẩm thỏa điều kiện
+end
+deactivate Bus
+
+note over Builder
+  Chống SQL Injection: mọi giá trị điều kiện đều truyền qua
+  PreparedStatement.setObject(?) ; tên cột lấy từ whitelist cố định.
+  Toán tử hỗ trợ: Chứa, Bằng, Bắt đầu bằng, Khác, >, ≥, <, ≤, Trong khoảng.
+end note
+@enduml

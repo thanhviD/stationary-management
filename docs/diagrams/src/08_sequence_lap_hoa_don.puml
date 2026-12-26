@@ -1,0 +1,94 @@
+@startuml 08_sequence_lap_hoa_don
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 10
+skinparam sequence {
+  ArrowColor #2F6B4F
+  ArrowFontColor #2F3E36
+  ArrowFontSize 10
+  LifeLineBorderColor #9BBFAD
+  ParticipantBorderColor #2F6B4F
+  ParticipantBackgroundColor #E3F1E8
+  ParticipantFontColor #14532D
+  ActorBorderColor #2F6B4F
+  ActorBackgroundColor #EAF5EE
+  GroupBorderColor #A9C9B8
+  GroupBackgroundColor #F7FBF9
+  DividerBackgroundColor #E3F1E8
+  DividerBorderColor #2F6B4F
+  NoteBackgroundColor #FFF8E8
+  NoteBorderColor #C98A1B
+}
+
+title SƠ ĐỒ TUẦN TỰ - LẬP HÓA ĐƠN BÁN HÀNG (POS)
+
+actor "Nhân viên" as NV
+boundary "BanHangPanel" as POS
+control "SanPhamDAO" as SPDAO
+control "HoaDonBus" as Bus
+control "HoaDonDAO" as HDDAO
+database "CSDL" as DB
+control "ReportBus" as Report
+boundary "ReportPreviewDialog" as Preview
+
+NV -> POS : Chọn sản phẩm, nhập số lượng,\nchọn khách hàng, giảm giá, PT thanh toán
+POS -> POS : Cập nhật giỏ hàng & tạm tính trên giao diện
+NV -> POS : Nhấn "Thanh toán"
+POS -> POS : Kiểm tra giỏ hàng không rỗng
+
+POS -> Bus : lapHoaDon(nv, kh, gioHang, giamGia, pttt, ghiChu)
+activate Bus
+
+loop Mỗi dòng hàng trong giỏ
+  Bus -> SPDAO : findById(maSP)
+  activate SPDAO
+  SPDAO -> DB : SELECT * FROM SanPham WHERE MaSP = ?
+  DB --> SPDAO : SanPham
+  SPDAO --> Bus : SanPham (giá & tồn kho mới nhất)
+  deactivate SPDAO
+  Bus -> Bus : Kiểm tra đang bán, SoLuongTon >= SoLuong\nTính ThanhTien = SoLuong × DonGia
+end
+
+Bus -> Bus : Tổng tiền = Σ thành tiền\nGiảm giá 0..100%, ThanhTien = Tổng × (100 - GG) / 100\nĐiểm cộng = floor(ThanhTien / 10.000)
+
+Bus -> HDDAO : insertWithDetails(hoaDon, dsChiTiet)
+activate HDDAO
+HDDAO -> DB : setAutoCommit(false)
+HDDAO -> DB : INSERT INTO HoaDon (...) VALUES (...)\n(lấy MaHD tự sinh)
+HDDAO -> DB : INSERT INTO ChiTietHoaDon (MaHD, MaSP, SoLuong, DonGia, ThanhTien)
+
+loop Mỗi dòng hàng
+  HDDAO -> DB : UPDATE SanPham SET SoLuongTon = SoLuongTon - ?\nWHERE MaSP = ? AND SoLuongTon >= ?
+  alt Không đủ tồn kho (0 dòng cập nhật)
+    HDDAO -> DB : ROLLBACK
+    HDDAO --> Bus : ném DataAccessException
+    Bus --> POS : ném BusinessException("Không đủ tồn kho")
+    POS --> NV : Hiển thị lỗi, giữ nguyên giỏ hàng
+  end
+end
+
+opt Có khách hàng (kh != null)
+  HDDAO -> DB : UPDATE KhachHang SET DiemTichLuy = DiemTichLuy + ?
+end
+
+HDDAO -> DB : COMMIT
+HDDAO --> Bus : maHD
+deactivate HDDAO
+Bus --> POS : HoaDon (đã có MaHD)
+deactivate Bus
+
+POS -> POS : Xóa giỏ hàng, tải lại danh sách sản phẩm
+POS --> NV : Thông báo "Tạo hóa đơn thành công"
+
+opt In hóa đơn
+  NV -> POS : Chọn "In hóa đơn"
+  POS -> Report : buildHoaDon(maHD)
+  activate Report
+  Report --> POS : ReportDocument
+  deactivate Report
+  POS -> Preview : new ReportPreviewDialog(document)\n.xemTrước()
+  NV -> Preview : In (PrinterJob) / Xuất PDF (OpenPDF)
+end
+@enduml

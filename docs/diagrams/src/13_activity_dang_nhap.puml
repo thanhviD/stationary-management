@@ -1,0 +1,68 @@
+@startuml 13_activity_dang_nhap
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 14
+skinparam defaultTextAlignment center
+skinparam activity {
+  BackgroundColor #F4FAF6
+  BorderColor #2F6B4F
+  BorderThickness 1
+  FontColor #173D2A
+  FontSize 11
+  DiamondBackgroundColor #FFF8E8
+  DiamondBorderColor #C98A1B
+  DiamondFontColor #6B4A09
+  StartColor #2F6B4F
+  EndColor #2F6B4F
+  ArrowColor #2F6B4F
+  ArrowFontColor #2F3E36
+  ArrowFontSize 10
+}
+skinparam partition {
+  BackgroundColor #FBFDFC
+  BorderColor #B9D5C5
+  FontColor #1E4D37
+}
+skinparam note {
+  BackgroundColor #FFF8E8
+  BorderColor #C98A1B
+}
+
+title SƠ ĐỒ HOẠT ĐỘNG - ĐĂNG NHẬP & PHÂN QUYỀN
+
+start
+:Mở ứng dụng VPP Mart;
+if (Kết nối được CSDL?) then (Có)
+else (Không)
+  :Hiển thị hộp thoại lỗi kết nối\n(Cấu hình kết nối / Dùng H2 Demo / Thoát);
+  if (Chọn chế độ H2 Demo?) then (Có)
+    :Tạo CSDL H2 nhúng + nạp dữ liệu mẫu;
+  else (Không)
+    stop
+  endif
+endif
+:Mở màn hình đăng nhập;
+repeat
+  :Nhập tên đăng nhập & mật khẩu;
+  :AuthBus tìm nhân viên theo TenDangNhap\nvà so khớp mật khẩu SHA-256;
+  if (Tồn tại & đúng mật khẩu?) then (Có)
+    if (TrangThai = đang hoạt động?) then (Có)
+      :Xác định vai trò;
+      if (Vai trò = Quản lý?) then (Có)
+        :Mở MainFrame với đầy đủ menu, sidebar\nvà toàn bộ nút quản trị;
+      else (Nhân viên)
+        :Mở MainFrame: ẩn Nhân viên, Loại SP, NCC;\nkhóa Thêm/Sửa/Xóa SP, Hủy hóa đơn/phiếu nhập,\nNhập Excel;
+      endif
+      :Hiển thị Tổng quan (Dashboard);
+      stop
+    else (Bị khóa)
+      :Thông báo "Tài khoản đã bị khóa";
+    endif
+  else (Không)
+    :Thông báo "Sai tên đăng nhập hoặc mật khẩu";
+  endif
+repeat while (Nhập lại?) is (Có) not (Không)
+stop
+@enduml

@@ -1,0 +1,63 @@
+%%{init: {'theme': 'base', 'themeVariables': {'background': '#ffffff', 'primaryColor': '#eaf5ee', 'primaryTextColor': '#173d2a', 'primaryBorderColor': '#2f6b4f', 'lineColor': '#4e8a6c', 'textColor': '#173d2a', 'edgeLabelBackground': '#ffffff', 'clusterBkg': '#f7fbf9', 'clusterBorder': '#9bbfad', 'fontSize': '15px'}}}%%
+flowchart LR
+    Login["Đăng nhập"] -->|"Thành công"| Main["MainFrame<br/>Sidebar · MenuBar · Header (đồng hồ, thông báo)"]
+    Login -.->|"Cấu hình kết nối"| Conn["ConnectionSettingsDialog"]
+    Login -.->|"Chế độ demo"| Main
+    Main -->|"Đăng xuất"| Login
+
+    subgraph NAV["Điều hướng nghiệp vụ (CardLayout)"]
+        direction TB
+        Dash["Tổng quan<br/>(Dashboard)"]
+        POS["Bán hàng (POS)"]
+        HD["Hóa đơn"]
+        PN["Nhập hàng"]
+        SP["Sản phẩm"]
+        LSP["Loại sản phẩm<br/>(Quản lý)"]
+        NCC["Nhà cung cấp<br/>(Quản lý)"]
+        KH["Khách hàng"]
+        NV["Nhân viên<br/>(Quản lý)"]
+        TK["Thống kê"]
+        BC["Báo cáo"]
+        DMK["Đổi mật khẩu"]
+    end
+
+    Main --> Dash
+    Main --> POS
+    Main --> HD
+    Main --> PN
+    Main --> SP
+    Main --> LSP
+    Main --> NCC
+    Main --> KH
+    Main --> NV
+    Main --> TK
+    Main --> BC
+    Main --> DMK
+
+    SP -->|"Thêm / Sửa"| FSP["SanPhamFormDialog"]
+    SP -->|"Tìm nâng cao"| ADV["AdvancedSearchDialog"]
+    HD --> ADV
+    KH --> ADV
+    NV --> ADV
+    POS -->|"Thêm khách mới"| FKH["KhachHangFormDialog"]
+    POS -->|"Thanh toán xong"| PREV["ReportPreviewDialog<br/>(Hóa đơn)"]
+    HD -->|"In hóa đơn"| PREV
+    PN -->|"Lập phiếu"| FPN["PhieuNhapFormDialog"]
+    FPN -->|"Lưu & in"| PREVP["ReportPreviewDialog<br/>(Phiếu nhập)"]
+    PN --> PREVP
+    TK -->|"In báo cáo"| PREVR["ReportPreviewDialog<br/>(Báo cáo doanh thu)"]
+    BC --> PREV
+    BC --> PREVP
+    BC --> PREVR
+    BC --> PREVC["ReportPreviewDialog<br/>(Báo cáo tồn kho)"]
+    PREV -->|"In / Xuất PDF"| OUT["Máy in / Tệp PDF"]
+    PREVP --> OUT
+    PREVR --> OUT
+    PREVC --> OUT
+
+    classDef screen fill:#f1f9f4,stroke:#2f6b4f,stroke-width:1.5px,color:#173d2a,rx:10,ry:10;
+    classDef dialog fill:#fff8e8,stroke:#c98a1b,stroke-width:1.5px,color:#5c4208,rx:10,ry:10;
+    classDef output fill:#f2f6fc,stroke:#4a6fa5,color:#1e3a5f,rx:10,ry:10;
+    class Login,Main,Dash,POS,HD,PN,SP,LSP,NCC,KH,NV,TK,BC,DMK screen;
+    class Conn,FSP,ADV,FKH,PREV,FPN,PREVP,PREVR,PREVC dialog;
+    class OUT output;

@@ -1,0 +1,174 @@
+@startuml 05_class_diagram_3layer
+allowmixing
+hide empty members
+set separator none
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 8
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #2F6B4F
+  HeaderBackgroundColor #E3F1E8
+  FontColor #14532D
+  FontSize 11
+  AttributeFontColor #1F2D26
+  AttributeFontSize 10
+}
+skinparam ArrowColor #4E8A6C
+skinparam ArrowFontColor #2F4A3B
+skinparam ArrowFontSize 10
+skinparam package {
+  BackgroundColor #FAFCFB
+  BorderColor #9BBFAD
+  FontColor #1E4D37
+  FontStyle bold
+}
+
+title SƠ ĐỒ LỚP LỚP NGHIỆP VỤ (BUS) VÀ LỚP TRUY CẬP DỮ LIỆU (DAO)
+
+package "Presentation Layer - com.vppmart.ui" #F1F9F4 {
+  class "LoginFrame / MainFrame" as UIFrame
+  class "DashboardPanel · BanHangPanel · HoaDonPanel\nNhapHangPanel · SanPhamPanel\nThongKePanel · BaoCaoPanel\n(các Panel nghiệp vụ)" as UIPanels
+  class "AdvancedSearchDialog · ReportPreviewDialog\nSanPhamFormDialog · PhieuNhapFormDialog\n(các Dialog nhập liệu / xem trước)" as UIDialogs
+}
+
+package "Business Layer - com.vppmart.bus" #FFFAF0 {
+  class AuthBus {
+    + dangNhap(String tenDangNhap, String matKhau) : NhanVien
+    + doiMatKhau(int maNV, String cu, String moi) : void
+  }
+  class SanPhamBus {
+    + timKiem(String kw, Integer maLoai, Boolean dangBan, Boolean sapHet) : List<SanPham>
+    + timKiemNangCao(List<SearchCondition> dk) : List<SanPham>
+    + themSanPham(SanPham sp) : int
+    + capNhatSanPham(SanPham sp) : void
+    + xoaSanPham(int maSP) : void
+    + nhapExcel(File file) : ImportResult
+    + xuatExcel(List<SanPham> ds, File file) : void
+  }
+  class HoaDonBus {
+    + timKiem(LocalDate tu, LocalDate den, String kw, TrangThaiHoaDon tt) : List<HoaDon>
+    + timKiemNangCao(List<SearchCondition> dk) : List<HoaDon>
+    + layChiTiet(int maHD) : List<ChiTietHoaDon>
+    + lapHoaDon(NhanVien nv, KhachHang kh, List<ChiTietHoaDon> gio, BigDecimal giamGia, PhuongThucThanhToan pttt, String ghiChu) : HoaDon
+    + huyHoaDon(int maHD, NhanVien nguoiHuy) : void
+    + xuatExcel(List<HoaDon> ds, File file) : void
+  }
+  class PhieuNhapBus {
+    + timKiem(LocalDate tu, LocalDate den, String kw, TrangThaiPhieuNhap tt) : List<PhieuNhap>
+    + lapPhieuNhap(NhanVien nv, NhaCungCap ncc, List<ChiTietPhieuNhap> ds, String ghiChu) : PhieuNhap
+    + huyPhieuNhap(int maPN, NhanVien nguoiHuy) : void
+  }
+  class ThongKeBus {
+    + thongKeDoanhThu(LocalDate tu, LocalDate den) : ThongKeDoanhThu
+    + topSanPhamBanChay(LocalDate tu, LocalDate den, int limit) : List<SanPhamBanChay>
+    + doanhThuTheoLoai(LocalDate tu, LocalDate den) : List<DoanhThuTheoLoai>
+    + topKhachHang(LocalDate tu, LocalDate den, int limit) : List<KhachHangThanhToan>
+    + baoCaoTonKho() : List<TonKhoItem>
+    + layTongQuan() : TongQuan
+  }
+  class ReportBus {
+    + buildHoaDon(int maHD) : ReportDocument
+    + buildPhieuNhap(int maPN) : ReportDocument
+    + buildBaoCaoTonKho() : ReportDocument
+    + buildBaoCaoDoanhThu(LocalDate tu, LocalDate den) : ReportDocument
+  }
+  class "LoaiSanPhamBus · NhaCungCapBus\nKhachHangBus · NhanVienBus\n(nghiệp vụ danh mục)" as OtherBus
+}
+
+package "Data Access Layer - com.vppmart.dao" #F2F6FC {
+  class DBConnection <<singleton>> {
+    + getConnection() : Connection
+    + getConfig() : DatabaseConfig
+  }
+  class SearchQueryBuilder {
+    + buildWhere(Map<String,Column> whitelist, List<SearchCondition> dk) : SqlFragment
+  }
+  class SanPhamDAO {
+    + findAll() : List<SanPham>
+    + search(String kw, Integer maLoai, Boolean dangBan, Boolean sapHet) : List<SanPham>
+    + searchAdvanced(List<SearchCondition> dk) : List<SanPham>
+    + insert(SanPham sp) : int
+    + update(SanPham sp) : boolean
+    + delete(int maSP) : boolean
+    + isReferenced(int maSP) : boolean
+  }
+  class HoaDonDAO {
+    + search(LocalDate tu, LocalDate den, String kw, String trangThai) : List<HoaDon>
+    + searchAdvanced(List<SearchCondition> dk) : List<HoaDon>
+    + findChiTiet(int maHD) : List<ChiTietHoaDon>
+    + insertWithDetails(HoaDon hd, List<ChiTietHoaDon> ct) : int
+    + cancel(int maHD) : boolean
+  }
+  class PhieuNhapDAO {
+    + search(LocalDate tu, LocalDate den, String kw, String trangThai) : List<PhieuNhap>
+    + findChiTiet(int maPN) : List<ChiTietPhieuNhap>
+    + insertWithDetails(PhieuNhap pn, List<ChiTietPhieuNhap> ct) : int
+    + cancel(int maPN) : boolean
+  }
+  class ThongKeDAO {
+    + doanhThuTheoNgay(LocalDate tu, LocalDate den) : List<DoanhThuNgay>
+    + topSanPhamBanChay(LocalDate tu, LocalDate den, int limit) : List<SanPhamBanChay>
+    + doanhThuTheoLoai(LocalDate tu, LocalDate den) : List<DoanhThuTheoLoai>
+    + topKhachHang(LocalDate tu, LocalDate den, int limit) : List<KhachHangThanhToan>
+    + baoCaoTonKho(int soNgay) : List<TonKhoItem>
+    + sanPhamSapHet(int limit) : List<SanPham>
+    + hoaDonGanDay(int limit) : List<HoaDon>
+  }
+  class "LoaiSanPhamDAO · NhaCungCapDAO\nKhachHangDAO · NhanVienDAO\n(DAO danh mục)" as OtherDAO
+}
+
+package "Model & Report - com.vppmart.model · com.vppmart.report" #FBFBFB {
+  class "Entity: SanPham, LoaiSanPham, NhaCungCap,\nKhachHang, NhanVien, HoaDon, ChiTietHoaDon,\nPhieuNhap, ChiTietPhieuNhap, Enum" as Entities
+  class "DTO: TongQuan, ThongKeDoanhThu, DoanhThuKy,\nDoanhThuNgay, SanPhamBanChay, DoanhThuTheoLoai,\nKhachHangThanhToan, TonKhoItem, ImportResult" as DTOs
+  class SearchCondition
+  class "ReportDocument · ReportLayout\nReportRenderer · ReportPrintable\nReportPdfExporter" as ReportCore
+}
+
+database "SQL Server / H2 Demo" as DB
+
+' ---------- UI -> BUS ----------
+UIFrame ..> AuthBus
+UIPanels --> SanPhamBus
+UIPanels --> HoaDonBus
+UIPanels --> PhieuNhapBus
+UIPanels --> ThongKeBus
+UIPanels --> OtherBus
+UIDialogs ..> SanPhamBus
+UIDialogs ..> HoaDonBus
+UIDialogs ..> ReportBus
+
+' ---------- BUS -> DAO ----------
+AuthBus --> OtherDAO
+SanPhamBus --> SanPhamDAO
+SanPhamBus --> OtherDAO
+HoaDonBus --> HoaDonDAO
+HoaDonBus --> SanPhamDAO
+PhieuNhapBus --> PhieuNhapDAO
+PhieuNhapBus --> SanPhamDAO
+ThongKeBus --> ThongKeDAO
+ReportBus --> ThongKeBus
+ReportBus --> HoaDonBus
+ReportBus --> PhieuNhapBus
+OtherBus --> OtherDAO
+
+' ---------- DAO -> DB / model ----------
+SanPhamDAO --> DBConnection
+HoaDonDAO --> DBConnection
+PhieuNhapDAO --> DBConnection
+ThongKeDAO --> DBConnection
+OtherDAO --> DBConnection
+SanPhamDAO ..> SearchQueryBuilder
+HoaDonDAO ..> SearchQueryBuilder
+PhieuNhapDAO ..> SearchQueryBuilder
+HoaDonBus ..> Entities
+ThongKeBus ..> DTOs
+ReportBus ..> ReportCore
+SearchQueryBuilder ..> SearchCondition
+UIDialogs ..> ReportCore
+DBConnection --> DB : JDBC
+@enduml

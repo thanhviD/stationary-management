@@ -1,0 +1,74 @@
+@startuml 12_sequence_thong_ke_bao_cao
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 11
+skinparam roundCorner 10
+skinparam sequence {
+  ArrowColor #2F6B4F
+  ArrowFontColor #2F3E36
+  ArrowFontSize 10
+  LifeLineBorderColor #9BBFAD
+  ParticipantBorderColor #2F6B4F
+  ParticipantBackgroundColor #E3F1E8
+  ParticipantFontColor #14532D
+  ActorBorderColor #2F6B4F
+  ActorBackgroundColor #EAF5EE
+  GroupBorderColor #A9C9B8
+  GroupBackgroundColor #F7FBF9
+  DividerBackgroundColor #E3F1E8
+  DividerBorderColor #2F6B4F
+  NoteBackgroundColor #FFF8E8
+  NoteBorderColor #C98A1B
+}
+
+title SƠ ĐỒ TUẦN TỰ - THỐNG KÊ DOANH THU & IN / XUẤT BÁO CÁO
+
+actor "Người dùng" as U
+boundary "ThongKePanel" as Panel
+control "ThongKeBus" as Bus
+control "ThongKeDAO" as DAO
+database "CSDL" as DB
+control "ReportBus" as Report
+boundary "ReportPreviewDialog" as Preview
+control "ReportPdfExporter" as Pdf
+participant "Máy in" as Printer
+
+U -> Panel : Chọn khoảng thời gian (preset hoặc Từ ngày - Đến ngày)\nvà tab "Doanh thu"
+Panel -> Bus : thongKeDoanhThu(tuNgay, denNgay)
+activate Bus
+Bus -> Bus : Chuẩn hóa khoảng ngày (tu <= den)
+Bus -> DAO : doanhThuTheoNgay(tu, den)
+activate DAO
+DAO -> DB : SELECT CAST(NgayLap AS DATE) AS Ngay, COUNT(*) AS SoHD,\nSUM(TongTien) AS TongTien, SUM(ThanhTien) AS ThanhTien\nFROM HoaDon WHERE TrangThai = N'Hoàn thành'\nAND NgayLap >= ? AND NgayLap < ?\nGROUP BY CAST(NgayLap AS DATE)
+DB --> DAO : các dòng doanh thu theo ngày
+DAO --> Bus : List<DoanhThuNgay>
+deactivate DAO
+Bus -> Bus : Bù các ngày không phát sinh = 0\nNếu khoảng > 62 ngày: gộp theo tháng\nTính tổng doanh thu, tổng giảm giá, trung bình/hóa đơn
+Bus --> Panel : ThongKeDoanhThu
+deactivate Bus
+Panel -> Panel : Vẽ biểu đồ JFreeChart + đổ JTable
+
+U -> Panel : Nhấn "In báo cáo"
+Panel -> Report : buildBaoCaoDoanhThu(tuNgay, denNgay)
+activate Report
+Report -> Bus : thongKeDoanhThu(tu, den)
+Report -> Bus : topSanPhamBanChay(tu, den, 5)
+Report -> Bus : doanhThuTheoLoai(tu, den)
+Report -> Report : Dựng ReportDocument (tiêu đề, meta,\ncác bảng số liệu, tổng kết, chữ ký)
+Report --> Panel : ReportDocument
+deactivate Report
+
+Panel -> Preview : new ReportPreviewDialog(document)\n.xemTrước()
+activate Preview
+Preview -> Preview : ReportLayout phân trang A4\n+ ReportRenderer vẽ từng trang
+U -> Preview : Nhấn "In"
+Preview -> Printer : PrinterJob.setPrintable(ReportPrintable)\nprintDialog() -> print()
+U -> Preview : Nhấn "Xuất PDF"
+Preview -> Pdf : export(document, file)
+activate Pdf
+Pdf -> Pdf : OpenPDF + font NotoSans (hỗ trợ tiếng Việt)\nKẻ bảng, tổng tiền, chân trang
+Pdf --> Preview : file PDF đã lưu
+deactivate Pdf
+deactivate Preview
+@enduml

@@ -1,0 +1,117 @@
+@startuml 01_use_case
+left to right direction
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam nodesep 18
+skinparam ranksep 55
+skinparam roundCorner 14
+skinparam ArrowColor #2F6B4F
+skinparam ArrowFontColor #2F3E36
+skinparam ArrowFontSize 10
+skinparam ActorBackgroundColor #EAF5EE
+skinparam ActorBorderColor #2F6B4F
+skinparam ActorFontStyle bold
+skinparam UsecaseBackgroundColor #F6FBF8
+skinparam UsecaseBorderColor #6FA58A
+skinparam UsecaseFontColor #173D2A
+skinparam RectangleBackgroundColor #FCFEFD
+skinparam RectangleBorderColor #9BBFAD
+skinparam RectangleFontStyle bold
+skinparam RectangleFontColor #1E4D37
+
+actor "Quản lý" as QL
+actor "Nhân viên\nbán hàng" as NV
+QL -|> NV
+
+rectangle "ỨNG DỤNG QUẢN LÝ BÁN VĂN PHÒNG PHẨM - VPP MART" {
+
+  rectangle "Hệ thống" {
+    usecase "Đăng nhập / Đăng xuất" as UC_DN
+    usecase "Đổi mật khẩu" as UC_DMK
+    usecase "Xem tổng quan" as UC_TQ
+  }
+
+  rectangle "Bán hàng (POS)" {
+    usecase "Lập hóa đơn bán hàng" as UC_LHD
+    usecase "Xem / Tìm kiếm hóa đơn" as UC_XHD
+    usecase "In hóa đơn" as UC_IHD
+    usecase "Kiểm tra tồn kho\nvà tính tiền" as UC_TT
+    usecase "Cập nhật tồn kho\nvà điểm tích lũy" as UC_CN
+    usecase "Tìm kiếm nâng cao\n(AND / OR)" as UC_TKNC
+  }
+
+  rectangle "Nhập hàng" {
+    usecase "Lập phiếu nhập hàng" as UC_LPN
+    usecase "Xem / Tìm kiếm phiếu nhập" as UC_XPN
+    usecase "In phiếu nhập" as UC_IPN
+    usecase "Cập nhật tồn kho\nvà giá nhập" as UC_CNN
+  }
+
+  rectangle "Danh mục & Kho" {
+    usecase "Xem / Tìm kiếm sản phẩm" as UC_SPX
+    usecase "Quản lý khách hàng" as UC_KH
+    usecase "Xuất Excel" as UC_XUAT
+  }
+
+  rectangle "Thống kê & Báo cáo" {
+    usecase "Thống kê doanh thu" as UC_TKDT
+    usecase "Thống kê sản phẩm bán chạy" as UC_TKSP
+    usecase "Thống kê theo loại hàng" as UC_TKL
+    usecase "Thống kê khách hàng" as UC_TKKH
+    usecase "Thống kê tồn kho &\nhàng chậm bán" as UC_TKK
+    usecase "Xem trước / In báo cáo" as UC_BC
+    usecase "Xuất PDF" as UC_PDF
+  }
+
+  rectangle "Quản trị (chỉ Quản lý)" {
+    usecase "Hủy hóa đơn" as UC_HHD
+    usecase "Hủy phiếu nhập" as UC_HPN
+    usecase "Thêm / Sửa / Xóa sản phẩm" as UC_SP
+    usecase "Quản lý loại sản phẩm" as UC_LSP
+    usecase "Quản lý nhà cung cấp" as UC_NCC
+    usecase "Quản lý nhân viên" as UC_NV
+    usecase "Nhập Excel sản phẩm /\nkhách hàng" as UC_NHAP
+  }
+}
+
+' ---------- Quan hệ include / extend (trong cùng phân hệ) ----------
+UC_LHD ..> UC_TT : <<include>>
+UC_LHD ..> UC_CN : <<include>>
+UC_IHD ..> UC_LHD : <<extend>>
+UC_TKNC ..> UC_XHD : <<extend>>
+UC_LPN ..> UC_CNN : <<include>>
+UC_PDF ..> UC_BC : <<extend>>
+
+' ---------- Nhân viên bán hàng ----------
+NV --> UC_DN
+NV --> UC_DMK
+NV --> UC_TQ
+NV --> UC_LHD
+NV --> UC_XHD
+NV --> UC_IHD
+NV --> UC_TKNC
+NV --> UC_LPN
+NV --> UC_XPN
+NV --> UC_IPN
+NV --> UC_SPX
+NV --> UC_KH
+NV --> UC_XUAT
+NV --> UC_TKDT
+NV --> UC_TKSP
+NV --> UC_TKL
+NV --> UC_TKKH
+NV --> UC_TKK
+NV --> UC_BC
+NV --> UC_PDF
+
+' ---------- Quản lý (kế thừa quyền của Nhân viên) ----------
+QL --> UC_HHD
+QL --> UC_HPN
+QL --> UC_SP
+QL --> UC_LSP
+QL --> UC_NCC
+QL --> UC_NV
+QL --> UC_NHAP
+@enduml
